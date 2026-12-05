@@ -18,7 +18,7 @@ export default async function AngelsPage() {
     );
   }
   const taken = board.angels.filter((a) => a.tag).length;
-  const toMatch = board.tagForms.filter((t) => t.codes.length === 0).length;
+  const toMatch = board.tagForms.filter((t) => t.codes.length === 0 && !t.online).length;
 
   return (
     <>
@@ -30,7 +30,11 @@ export default async function AngelsPage() {
             <Link className="textlink" href="/admin/results/tags">
               tag form
             </Link>{' '}
-            with that ID, it is matched here on its own.
+            with that ID, it is matched here on its own. To put tags on the website, use{' '}
+            <Link className="textlink" href="/admin/angels/online">
+              Online picking
+            </Link>
+            .
           </p>
         </div>
         <AutoRefresh />

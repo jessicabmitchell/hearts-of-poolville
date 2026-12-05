@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import WaterTower from '@/components/WaterTower';
+import { getPickSettings } from '@/lib/angels/store';
 import { openState } from '@/lib/forms/logic';
 import { getAllForms, getFilledForLimited } from '@/lib/forms/store';
 import { nowInPoolville, slotEnded } from '@/lib/meals/dropoff';
@@ -26,6 +27,9 @@ export default async function Home() {
       }),
     )
   ).filter((e): e is MealEvent => e !== null);
+  const picking = await getPickSettings()
+    .then((p) => p.open)
+    .catch(() => false);
   const isOpen = (slug: string) => {
     const f = forms.find((x) => x.slug === slug);
     return f ? openState(f.config, undefined, filled[slug]) === 'open' : false;
@@ -40,6 +44,14 @@ export default async function Home() {
           </span>
           <span className="wishlist-go">See the list ↗</span>
         </a>
+      )}
+      {picking && (
+        <Link className="wishlist" href="/angel-tree/pick">
+          <span className="wishlist-text">
+            <strong>Pick an angel online.</strong> Choose a child from our Angel Tree and shop for their Christmas.
+          </span>
+          <span className="wishlist-go">See the angels →</span>
+        </Link>
       )}
       {donating.map((event) => (
         <Link key={event} className="wishlist" href={`/donate/${event}`}>

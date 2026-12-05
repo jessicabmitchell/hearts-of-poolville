@@ -855,7 +855,8 @@ td.nowrap {
 .editor select,
 .admin-main .form input[type='text'],
 .inv-custom input,
-.tag-match input {
+.tag-match input,
+.pick-settings textarea {
   font: inherit;
   font-size: 0.95rem;
   color: var(--fg);
@@ -1878,4 +1879,177 @@ select.move {
   align-items: center;
   margin-top: 14px;
   font-size: 0.95rem;
+}
+
+/* ---------- Online angel picking ---------- */
+
+.wide-form {
+  max-width: 1040px;
+  margin-inline: auto;
+  padding-block: 28px 64px;
+}
+
+.pick-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+button.chip {
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.chip[aria-pressed='true'] {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: #fff;
+}
+
+.pick-grid,
+.online-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.pick-card,
+.online-card {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  background: var(--surface);
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  padding: 10px;
+}
+
+.pick-card.on {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 2px var(--blue);
+}
+
+.pick-card img,
+.online-card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: contain;
+  background: var(--bg);
+  border-radius: 8px;
+}
+
+.pick-card p,
+.online-card p {
+  margin: 0;
+}
+
+.pick-toggle {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--bg);
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.pick-toggle input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--blue);
+}
+
+.pick-bar {
+  position: sticky;
+  bottom: 12px;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 16px;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.12);
+}
+
+.picked-list {
+  margin-block: 12px 20px;
+}
+
+.prewrap {
+  white-space: pre-wrap;
+}
+
+.no-photo {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 3 / 4;
+  background: var(--bg);
+  border-radius: 8px;
+  color: var(--muted, #667);
+}
+
+.add-tag-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.add-tag .field input:not([type='file']) {
+  font: inherit;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1.5px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+  max-width: 200px;
+  font-size: 1.1rem;
+}
+
+.add-tag .field p {
+  margin: 4px 0 0;
+}
+
+.tag-preview {
+  display: block;
+  max-width: 180px;
+  max-height: 240px;
+  margin-top: 8px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+}
+
+.pick-settings textarea {
+  min-height: 90px;
+}
+
+.pick-settings .field {
+  margin-top: 14px;
+}
+
+@media (max-width: 600px) {
+  .pick-grid,
+  .online-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .pick-toggle {
+    padding: 8px 6px;
+    font-size: 0.9rem;
+  }
 }

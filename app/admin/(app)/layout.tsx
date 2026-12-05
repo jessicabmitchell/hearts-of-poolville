@@ -31,7 +31,13 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         label: `${EVENTS[event].name} meals`,
       })),
     },
-    { title: 'Angel Tree', items: [{ href: '/admin/angels', label: 'Angels & tags' }] },
+    {
+      title: 'Angel Tree',
+      items: [
+        { href: '/admin/angels', label: 'Angels & tags', exact: true },
+        { href: '/admin/angels/online', label: 'Online picking' },
+      ],
+    },
   ];
 
   return (

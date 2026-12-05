@@ -42,6 +42,15 @@ child. Put the ID on each tag. When someone fills out the tag form with the ID, 
 angel on its own; anything unclear shows under Tag forms to match, where a volunteer types the IDs.
 The IDs also show on each Angel Tree response and in its spreadsheet download.
 
+**Online picking** (under Angel Tree in the admin menu) puts tags on the website at
+`/angel-tree/pick`. Pull a tag off the tree, type its ID, and add a photo of it from your phone;
+only angels with a photo show up online, so a child is never on the tree and the website at once.
+Neighbors pick as many angels as they like and leave their contact information. Each pick is saved
+as a tag form response and matched to its angels right away, and two people can never get the same
+angel. Open or close picking and write the drop-off instructions on the same page. If someone backs
+out, "They backed out" puts the angel back on the website. Tag photos are kept in a private
+Supabase storage bucket (angel-tags) and shown through links that expire.
+
 ## Set up
 
 1. **Create a Supabase project** at supabase.com.

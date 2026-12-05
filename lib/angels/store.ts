@@ -14,6 +14,8 @@ type AngelRow = {
   tag_response_id: string | null;
   tagged_at: string | null;
   tagged_by: string | null;
+  photo_path: string | null;
+  online_at: string | null;
 };
 
 export type TagForm = {
@@ -23,6 +25,8 @@ export type TagForm = {
   phone: string;
   email: string;
   text: string;
+  /** Picked on the website, not filled out after taking a tag from the tree. */
+  online: boolean;
   /** IDs of the angels matched to this tag form. */
   codes: string[];
 };
@@ -34,8 +38,14 @@ export type Angel = {
   child: string;
   age: string;
   gender: string;
+  /** The gender answer as saved ('male', 'female', or ''), for the public filters. */
+  genderId: string;
   family: string;
   tag: TagForm | null;
+  /** How the tag was taken: picked on the website, or from the tree (tag form or a volunteer). */
+  takenOnline: boolean;
+  photoPath: string | null;
+  online: boolean;
 };
 
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
@@ -53,7 +63,7 @@ async function assignCodes(config: FormConfig): Promise<void> {
 async function angelRows(responseIds?: string[]): Promise<AngelRow[]> {
   let query = createAdminClient()
     .from('angels')
-    .select('response_id, idx, number, code, tag_response_id, tagged_at, tagged_by')
+    .select('response_id, idx, number, code, tag_response_id, tagged_at, tagged_by, photo_path, online_at')
     .order('number')
     .limit(10000);
   if (responseIds) query = query.in('response_id', responseIds);
@@ -82,6 +92,7 @@ const tagForm = (r: ResponseRow, codes: string[]): TagForm => {
     phone: str(a.phone),
     email: str(a.email),
     text: str(a[TAG_QUESTION]),
+    online: a.source === 'online',
     codes,
   };
 };
@@ -120,8 +131,12 @@ export async function getAngelBoard(): Promise<{ angels: Angel[]; tagForms: TagF
         child: show(child, 'child_name'),
         age: show(child, 'age'),
         gender: show(child, 'gender'),
+        genderId: str(child.gender),
         family: str(answers.parent_name) || str(answers.name),
         tag: a.tag_response_id ? (tagById.get(a.tag_response_id) ?? null) : null,
+        takenOnline: a.tagged_by === 'online',
+        photoPath: a.photo_path,
+        online: a.online_at !== null,
       },
     ];
   });
@@ -164,5 +179,92 @@ export async function unlinkAngel(number: number): Promise<void> {
     .from('angels')
     .update({ tag_response_id: null, tagged_at: null, tagged_by: null })
     .eq('number', number);
+  if (error) throw error;
+}
+
+// ---------- Online picking ----------
+
+export const PHOTO_BUCKET = 'angel-tags';
+
+export type PickSettings = { open: boolean; dropoff: { en: string; es: string } };
+const PICK_KEY = 'angel_picking';
+export const defaultPick: PickSettings = { open: false, dropoff: { en: '', es: '' } };
+
+export async function getPickSettings(): Promise<PickSettings> {
+  const { data, error } = await createAdminClient().from('settings').select('value').eq('key', PICK_KEY).maybeSingle();
+  if (error) throw error;
+  const v = (data?.value ?? {}) as Partial<PickSettings>;
+  return {
+    open: v.open === true,
+    dropoff: { en: str(v.dropoff?.en), es: str(v.dropoff?.es) },
+  };
+}
+
+export async function savePickSettings(value: PickSettings, by: string): Promise<void> {
+  const { error } = await createAdminClient()
+    .from('settings')
+    .upsert({ key: PICK_KEY, value, updated_at: new Date().toISOString(), updated_by: by }, { onConflict: 'key' });
+  if (error) throw error;
+}
+
+
+/** Links to tag photos that work for `seconds`, by storage path. */
+export async function photoLinks(paths: string[], seconds: number): Promise<Record<string, string>> {
+  const unique = Array.from(new Set(paths.filter(Boolean)));
+  if (unique.length === 0) return {};
+  const { data, error } = await createAdminClient().storage.from(PHOTO_BUCKET).createSignedUrls(unique, seconds);
+  if (error) throw error;
+  const out: Record<string, string> = {};
+  for (const d of data ?? []) if (d.path && d.signedUrl) out[d.path] = d.signedUrl;
+  return out;
+}
+
+/** What the public page shows for an angel: the tag photo and enough to filter by. Never family details. */
+export type PublicAngel = { number: number; code: string; photo: string; age: number | null; gender: string };
+
+/** Angels on the website whose tag has not been taken, oldest ID first. */
+export async function getPickable(): Promise<PublicAngel[]> {
+  const { angels } = await getAngelBoard();
+  const open = angels.filter((a) => a.online && !a.tag && a.photoPath);
+  const links = await photoLinks(open.map((a) => a.photoPath!), 60 * 60 * 2);
+  return open
+    .filter((a) => links[a.photoPath!])
+    .map((a) => {
+      const age = Number.parseInt(a.age, 10);
+      return {
+        number: a.number,
+        code: a.code,
+        photo: links[a.photoPath!],
+        age: Number.isFinite(age) ? age : null,
+        gender: a.genderId === 'male' || a.genderId === 'female' ? a.genderId : '',
+      };
+    });
+}
+
+/** Save an angel's tag photo and put the angel on the website. The old photo, if any, is removed. */
+export async function setPhoto(number: number, photo: Blob, contentType: string): Promise<void> {
+  const db = createAdminClient();
+  const { data: angel, error } = await db.from('angels').select('photo_path').eq('number', number).maybeSingle();
+  if (error) throw error;
+  if (!angel) throw new Error('missing angel');
+  const ext = contentType === 'image/png' ? 'png' : contentType === 'image/webp' ? 'webp' : 'jpg';
+  const path = `${angelCode(number)}-${crypto.randomUUID()}.${ext}`;
+  const { error: upError } = await db.storage.from(PHOTO_BUCKET).upload(path, photo, { contentType, upsert: false });
+  if (upError) throw upError;
+  const { error: saveError } = await db
+    .from('angels')
+    .update({ photo_path: path, online_at: new Date().toISOString() })
+    .eq('number', number);
+  if (saveError) throw saveError;
+  if (angel.photo_path) await db.storage.from(PHOTO_BUCKET).remove([angel.photo_path as string]);
+}
+
+/** Put an angel with a photo on the website, or take them off. */
+export async function setOnline(number: number, online: boolean): Promise<void> {
+  const { error } = await createAdminClient()
+    .from('angels')
+    .update({ online_at: online ? new Date().toISOString() : null })
+    .eq('number', number)
+    .not('photo_path', 'is', null);
   if (error) throw error;
 }

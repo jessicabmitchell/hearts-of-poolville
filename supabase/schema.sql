@@ -386,3 +386,58 @@ update public.angels set code = 'A' || number where code like 'A-%';
 
 revoke all on function public.assign_angel_codes(text, text, text) from public, anon, authenticated;
 grant execute on function public.assign_angel_codes(text, text, text) to service_role;
+
+-- ---------------------------------------------------------------------------------------------
+-- Online angel picking. Volunteers pull a tag off the tree and upload a photo of it, which puts
+-- that angel on the website. A neighbor picking angels online is saved as a tag form response,
+-- just like a tag taken from the tree, so both show up in the same places.
+-- ---------------------------------------------------------------------------------------------
+
+alter table public.angels add column if not exists photo_path text;        -- in the angel-tags storage bucket
+alter table public.angels add column if not exists online_at timestamptz;  -- on the website since; null when not
+
+-- Small settings edited on the admin page, like whether online picking is open.
+create table if not exists public.settings (
+  key text primary key,
+  value jsonb not null,
+  updated_at timestamptz,
+  updated_by text
+);
+alter table public.settings enable row level security;
+
+-- Tag photos. Private: the website shows them through short-lived links.
+do $$
+begin
+  if exists (select 1 from pg_namespace where nspname = 'storage') then
+    insert into storage.buckets (id, name, public) values ('angel-tags', 'angel-tags', false)
+      on conflict (id) do nothing;
+  end if;
+end $$;
+
+-- Pick angels online, all or nothing. Every angel must be online and not taken yet. Returns
+-- {"id": <the new tag form response>} or {"error": "taken", "numbers": [...the ones that are gone]}.
+create or replace function public.pick_angels(p_numbers int[], p_answers jsonb, p_lang text, p_status text)
+returns jsonb language plpgsql as $$
+declare
+  gone int[];
+  rid uuid;
+begin
+  perform 1 from public.angels where number = any(p_numbers) order by number for update;
+  select coalesce(array_agg(n order by n), '{}') into gone
+    from unnest(p_numbers) as n
+    where not exists (
+      select 1 from public.angels a
+      where a.number = n and a.online_at is not null and a.tag_response_id is null
+    );
+  if array_length(gone, 1) > 0 then
+    return jsonb_build_object('error', 'taken', 'numbers', to_jsonb(gone));
+  end if;
+  insert into public.responses (form_slug, language, status, answers)
+    values ('tags', p_lang, p_status, p_answers) returning id into rid;
+  update public.angels set tag_response_id = rid, tagged_at = now(), tagged_by = 'online'
+    where number = any(p_numbers);
+  return jsonb_build_object('id', rid);
+end $$;
+
+revoke all on function public.pick_angels(int[], jsonb, text, text) from public, anon, authenticated;
+grant execute on function public.pick_angels(int[], jsonb, text, text) to service_role;

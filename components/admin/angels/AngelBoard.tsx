@@ -89,11 +89,11 @@ function AngelRow({ angel }: { angel: Angel }) {
       <td className="long">
         {t ? (
           <>
-            <span className="pill tone-open">Taken</span> {t.name}
+            <span className="pill tone-open">{angel.takenOnline ? 'Picked online' : 'Taken'}</span> {t.name}
             {contact(t) && <span className="fine"> · {contact(t)}</span>}
           </>
         ) : (
-          <span className="pill">Not taken</span>
+          <span className="pill">{angel.online ? 'On the website' : 'Not taken'}</span>
         )}
         {error && <p className="error">{error}</p>}
       </td>
@@ -137,7 +137,8 @@ export default function AngelBoard({ angels, tagForms }: { angels: Angel[]; tagF
   // Tag forms matched on this visit stay in view, so the volunteer sees what happened.
   const [justMatched, setJustMatched] = useState<Set<string>>(new Set());
 
-  const tagsShown = tagForms.filter((t) => allTags || t.codes.length === 0 || justMatched.has(t.id));
+  // Online picks are matched when they are made, so only tree tag forms can need matching.
+  const tagsShown = tagForms.filter((t) => !t.online && (allTags || t.codes.length === 0 || justMatched.has(t.id)));
   const needle = search.trim().toLowerCase();
   const needleDigits = digits(needle);
   const shown = angels.filter(
@@ -157,7 +158,7 @@ export default function AngelBoard({ angels, tagForms }: { angels: Angel[]; tagF
           press Match.
         </p>
         {tagsShown.length === 0 ? (
-          <p className="fine">{tagForms.length === 0 ? 'No tag forms yet.' : 'All tag forms are matched.'}</p>
+          <p className="fine">{tagForms.some((t) => !t.online) ? 'All tag forms are matched.' : 'No tag forms yet.'}</p>
         ) : (
           <ul className="pickup-list">
             {tagsShown.map((t) => (
@@ -165,7 +166,7 @@ export default function AngelBoard({ angels, tagForms }: { angels: Angel[]; tagF
             ))}
           </ul>
         )}
-        {tagForms.some((t) => t.codes.length > 0) && (
+        {tagForms.some((t) => t.codes.length > 0 && !t.online) && (
           <label className="show-all">
             <input type="checkbox" checked={allTags} onChange={(e) => setAllTags(e.target.checked)} /> Show matched tag
             forms too, to add another angel to one
