@@ -26,3 +26,25 @@ export function parseAngelNumbers(text: string): number[] {
   if (leftover) return [];
   return unique([...text.matchAll(/\d{1,4}/g)].map((m) => Number(m[0])));
 }
+
+/** Where an angel's tag is right now. */
+export type Where = 'tree' | 'online' | 'pulled' | 'taken-tree' | 'taken-online';
+
+export const WHERE: Record<Where, { label: string; tone: string }> = {
+  tree: { label: 'On the tree', tone: '' },
+  online: { label: 'On the website', tone: 'tone-soon' },
+  pulled: { label: 'Off the tree, not online', tone: 'tone-warn' },
+  'taken-tree': { label: 'Taken from the tree', tone: 'tone-open' },
+  'taken-online': { label: 'Picked online', tone: 'tone-open' },
+};
+
+/**
+ * A tag is on the tree until a volunteer photographs it for the website (then it is online, or
+ * pulled if taken back off), or someone takes it.
+ */
+export function whereIs(a: { tag: unknown; takenOnline: boolean; online: boolean; photoPath: string | null }): Where {
+  if (a.tag) return a.takenOnline ? 'taken-online' : 'taken-tree';
+  if (a.online) return 'online';
+  if (a.photoPath) return 'pulled';
+  return 'tree';
+}

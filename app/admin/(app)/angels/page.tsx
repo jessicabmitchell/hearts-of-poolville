@@ -2,6 +2,7 @@ import Link from 'next/link';
 import AutoRefresh from '@/components/AutoRefresh';
 import AngelBoard from '@/components/admin/angels/AngelBoard';
 import { requireAdmin } from '@/lib/auth';
+import { whereIs } from '@/lib/angels/logic';
 import { getAngelBoard } from '@/lib/angels/store';
 
 export default async function AngelsPage() {
@@ -18,6 +19,8 @@ export default async function AngelsPage() {
     );
   }
   const taken = board.angels.filter((a) => a.tag).length;
+  const onTree = board.angels.filter((a) => whereIs(a) === 'tree').length;
+  const online = board.angels.filter((a) => whereIs(a) === 'online').length;
   const toMatch = board.tagForms.filter((t) => t.codes.length === 0 && !t.online).length;
 
   return (
@@ -44,6 +47,14 @@ export default async function AngelsPage() {
         <div className="stat-box">
           <p className="stat-number">{board.angels.length}</p>
           <p className="stat-label">Angels</p>
+        </div>
+        <div className="stat-box">
+          <p className="stat-number">{onTree}</p>
+          <p className="stat-label">On the tree</p>
+        </div>
+        <div className="stat-box">
+          <p className="stat-number">{online}</p>
+          <p className="stat-label">On the website</p>
         </div>
         <div className="stat-box">
           <p className="stat-number">

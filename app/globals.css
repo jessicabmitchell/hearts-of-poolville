@@ -2053,3 +2053,58 @@ button.chip {
     font-size: 0.9rem;
   }
 }
+
+/* ---------- Tag photo editor ---------- */
+
+.photo-editor {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+
+.photo-canvas {
+  display: block;
+  max-width: min(100%, 420px);
+  max-height: 60vh;
+  width: auto;
+  height: auto;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.photo-editor p {
+  margin: 0;
+}
+
+.file-btn {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.file-btn input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.photo-dialog {
+  width: min(560px, calc(100vw - 24px));
+  max-height: calc(100vh - 24px);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 20px;
+  background: var(--surface);
+  color: var(--fg);
+}
+
+.photo-dialog::backdrop {
+  background: rgb(0 0 0 / 0.5);
+}
+
+.photo-dialog h2 {
+  margin-top: 0;
+}

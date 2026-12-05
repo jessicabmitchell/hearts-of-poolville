@@ -40,7 +40,8 @@ each form's registrations:
 **Angels & tags** in the admin menu gives every child on the Angel Tree form an ID (A1, A2, ...), in the order families signed up. IDs are never reused, so a printed tag always means the same
 child. Put the ID on each tag. When someone fills out the tag form with the ID, it is matched to the
 angel on its own; anything unclear shows under Tag forms to match, where a volunteer types the IDs.
-The IDs also show on each Angel Tree response and in its spreadsheet download.
+The IDs also show on each Angel Tree response and in its spreadsheet download. The Where column shows each tag's place: on the tree,
+on the website, off the tree but not online, taken from the tree, or picked online.
 
 **Online picking** (under Angel Tree in the admin menu) puts tags on the website at
 `/angel-tree/pick`. Pull a tag off the tree, type its ID, and add a photo of it from your phone;
@@ -48,7 +49,8 @@ only angels with a photo show up online, so a child is never on the tree and the
 Neighbors pick as many angels as they like and leave their contact information. Each pick is saved
 as a tag form response and matched to its angels right away, and two people can never get the same
 angel. Open or close picking and write the drop-off instructions on the same page. If someone backs
-out, "They backed out" puts the angel back on the website. Tag photos are kept in a private
+out, "They backed out" puts the angel back on the website. "Edit photo" on a tag rotates or crops it, or swaps in a
+new photo. Tag photos are kept in a private
 Supabase storage bucket (angel-tags) and shown through links that expire.
 
 ## Set up

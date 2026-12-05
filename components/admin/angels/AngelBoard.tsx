@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { matchTags, removeMatch, type AngelResult } from '@/app/admin/angels/actions';
+import { WHERE, whereIs, type Where } from '@/lib/angels/logic';
 import type { Angel, TagForm } from '@/lib/angels/store';
 import { tryAction } from '../meals/tryAction';
 
@@ -86,14 +87,17 @@ function AngelRow({ angel }: { angel: Angel }) {
           {angel.family || 'Open sign-up'}
         </Link>
       </td>
+      <td className="nowrap">
+        <span className={`pill ${WHERE[whereIs(angel)].tone}`}>{WHERE[whereIs(angel)].label}</span>
+      </td>
       <td className="long">
         {t ? (
           <>
-            <span className="pill tone-open">{angel.takenOnline ? 'Picked online' : 'Taken'}</span> {t.name}
+            {t.name}
             {contact(t) && <span className="fine"> · {contact(t)}</span>}
           </>
         ) : (
-          <span className="pill">{angel.online ? 'On the website' : 'Not taken'}</span>
+          <span className="fine">Not taken</span>
         )}
         {error && <p className="error">{error}</p>}
       </td>
@@ -132,7 +136,7 @@ function AngelRow({ angel }: { angel: Angel }) {
 
 export default function AngelBoard({ angels, tagForms }: { angels: Angel[]; tagForms: TagForm[] }) {
   const [search, setSearch] = useState('');
-  const [show, setShow] = useState<'all' | 'open' | 'taken'>('all');
+  const [show, setShow] = useState<'all' | 'open' | 'taken' | Where>('all');
   const [allTags, setAllTags] = useState(false);
   // Tag forms matched on this visit stay in view, so the volunteer sees what happened.
   const [justMatched, setJustMatched] = useState<Set<string>>(new Set());
@@ -143,7 +147,8 @@ export default function AngelBoard({ angels, tagForms }: { angels: Angel[]; tagF
   const needleDigits = digits(needle);
   const shown = angels.filter(
     (a) =>
-      (show === 'all' || (show === 'taken') === Boolean(a.tag)) &&
+      (show === 'all' ||
+        (show === 'open' ? !a.tag : show === 'taken' ? Boolean(a.tag) : whereIs(a) === show)) &&
       (!needle ||
         `${a.code} ${a.child} ${a.family} ${a.tag?.name ?? ''}`.toLowerCase().includes(needle) ||
         (needleDigits.length > 0 && (a.number === Number(needleDigits) || digits(a.tag?.phone ?? '').includes(needleDigits)))),
@@ -179,8 +184,13 @@ export default function AngelBoard({ angels, tagForms }: { angels: Angel[]; tagF
         <input type="search" placeholder="ID, child, family, or who took the tag…" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Find an angel" />
         <select value={show} onChange={(e) => setShow(e.target.value as typeof show)} aria-label="Which angels to show">
           <option value="all">Every angel</option>
-          <option value="open">Tag not taken yet</option>
-          <option value="taken">Tag taken</option>
+          <option value="open">Not taken yet (tree or website)</option>
+          <option value="taken">Taken (tree or website)</option>
+          {(Object.keys(WHERE) as Where[]).map((w) => (
+            <option key={w} value={w}>
+              {WHERE[w].label}
+            </option>
+          ))}
         </select>
       </div>
       <div className="tablewrap">
@@ -195,7 +205,8 @@ export default function AngelBoard({ angels, tagForms }: { angels: Angel[]; tagF
                 <th>Age</th>
                 <th>Gender</th>
                 <th>Family</th>
-                <th>Tag</th>
+                <th>Where</th>
+                <th>Taken by</th>
                 <th>
                   <span className="sr-only">Actions</span>
                 </th>

@@ -241,8 +241,11 @@ export async function getPickable(): Promise<PublicAngel[]> {
     });
 }
 
-/** Save an angel's tag photo and put the angel on the website. The old photo, if any, is removed. */
-export async function setPhoto(number: number, photo: Blob, contentType: string): Promise<void> {
+/**
+ * Save an angel's tag photo. A new tag also goes on the website; an edited photo leaves the angel
+ * where they were. The old photo, if any, is removed.
+ */
+export async function setPhoto(number: number, photo: Blob, contentType: string, goOnline: boolean): Promise<void> {
   const db = createAdminClient();
   const { data: angel, error } = await db.from('angels').select('photo_path').eq('number', number).maybeSingle();
   if (error) throw error;
@@ -253,7 +256,7 @@ export async function setPhoto(number: number, photo: Blob, contentType: string)
   if (upError) throw upError;
   const { error: saveError } = await db
     .from('angels')
-    .update({ photo_path: path, online_at: new Date().toISOString() })
+    .update(goOnline ? { photo_path: path, online_at: new Date().toISOString() } : { photo_path: path })
     .eq('number', number);
   if (saveError) throw saveError;
   if (angel.photo_path) await db.storage.from(PHOTO_BUCKET).remove([angel.photo_path as string]);
@@ -267,4 +270,14 @@ export async function setOnline(number: number, online: boolean): Promise<void> 
     .eq('number', number)
     .not('photo_path', 'is', null);
   if (error) throw error;
+}
+
+/** The tag photo itself, for the admin photo editor. */
+export async function downloadPhoto(number: number): Promise<Blob | null> {
+  const db = createAdminClient();
+  const { data: angel } = await db.from('angels').select('photo_path').eq('number', number).maybeSingle();
+  if (!angel?.photo_path) return null;
+  const { data, error } = await db.storage.from(PHOTO_BUCKET).download(angel.photo_path as string);
+  if (error) throw error;
+  return data;
 }

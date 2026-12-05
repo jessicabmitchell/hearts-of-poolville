@@ -53,11 +53,15 @@ export async function removeMatch(number: number): Promise<AngelResult> {
 
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
-/** Save a photo of an angel's tag, which puts the angel on the website. */
+/**
+ * Save a photo of an angel's tag. A new tag puts the angel on the website; with "edit" set, the
+ * photo is only replaced (rotated, cropped, or retaken) and the angel stays where they are.
+ */
 export async function uploadTagPhoto(formData: FormData): Promise<AngelResult> {
   await requireAdmin();
   const number = Number(formData.get('number'));
   const photo = formData.get('photo');
+  const edit = formData.get('edit') === '1';
   if (!Number.isInteger(number) || number < 1) return { ok: false, message: 'Choose which angel this tag is for.' };
   if (!(photo instanceof Blob) || photo.size === 0) return { ok: false, message: 'Take or choose a photo of the tag.' };
   if (!PHOTO_TYPES.includes(photo.type)) return { ok: false, message: 'That file is not a photo. Use a JPG or PNG.' };
@@ -68,16 +72,16 @@ export async function uploadTagPhoto(formData: FormData): Promise<AngelResult> {
     .eq('number', number)
     .maybeSingle();
   if (!angel) return { ok: false, message: 'There is no angel with that ID.' };
-  if (angel.tag_response_id)
+  if (angel.tag_response_id && !edit)
     return { ok: false, message: `${angel.code}'s tag is already taken, so they cannot go online. Remove that match first.` };
   try {
-    await setPhoto(number, photo, photo.type);
+    await setPhoto(number, photo, photo.type, !edit);
   } catch (e) {
     console.error('uploadTagPhoto failed', e);
     return { ok: false, message: 'Could not save the photo. Check your connection and try again.' };
   }
   refresh();
-  return { ok: true, message: `${angel.code} is on the website.` };
+  return { ok: true, message: edit ? `${angel.code}'s photo is saved.` : `${angel.code} is on the website.` };
 }
 
 /** Take an angel off the website, or put them back. */

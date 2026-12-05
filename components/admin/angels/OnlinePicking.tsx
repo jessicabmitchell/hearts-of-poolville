@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, useTransition } from 'react';
+import PhotoEditor from './PhotoEditor';
 import { removeMatch, savePicking, setAngelOnline, uploadTagPhoto, type AngelResult } from '@/app/admin/angels/actions';
 import { parseAngelNumbers } from '@/lib/angels/logic';
 import type { PickSettings } from '@/lib/angels/store';
@@ -21,27 +22,6 @@ export type OnlineAngel = {
   takenOnline: boolean;
   takenContact: string;
 };
-
-/**
- * Shrink a phone photo before sending it: smaller and faster to upload, turned the right way up,
- * and without the hidden location data phones put in photos.
- */
-async function shrink(file: File): Promise<Blob> {
-  const max = 1600;
-  try {
-    const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
-    const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.round(bitmap.width * scale);
-    canvas.height = Math.round(bitmap.height * scale);
-    canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/jpeg', 0.85));
-    if (blob) return blob;
-  } catch {
-    // This browser cannot read the photo; send it as it is.
-  }
-  return file;
-}
 
 function Settings({ settings }: { settings: PickSettings }) {
   const router = useRouter();
@@ -104,11 +84,8 @@ function AddTag({ angels }: { angels: OnlineAngel[] }) {
   const [pending, start] = useTransition();
   const [id, setId] = useState('');
   const [file, setFile] = useState<File | null>(null);
-  const [preview, setPreview] = useState('');
   const [message, setMessage] = useState<AngelResult | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => () => void (preview && URL.revokeObjectURL(preview)), [preview]);
 
   const numbers = parseAngelNumbers(id);
   const angel = numbers.length === 1 ? angels.find((a) => a.number === numbers[0]) : undefined;
@@ -122,18 +99,17 @@ function AddTag({ angels }: { angels: OnlineAngel[] }) {
           ? `Already taken by ${angel.takenBy}, so this angel cannot go online.`
           : '';
 
-  const save = () =>
+  const save = (photo: Blob) =>
     start(async () => {
-      if (!angel || !file) return;
+      if (!angel) return;
       const data = new FormData();
       data.set('number', String(angel.number));
-      data.set('photo', await shrink(file), 'tag.jpg');
+      data.set('photo', photo, 'tag.jpg');
       const r = await tryAction(() => uploadTagPhoto(data));
       setMessage(r);
       if (r.ok) {
         setId('');
         setFile(null);
-        setPreview('');
         if (fileRef.current) fileRef.current.value = '';
         router.refresh();
       }
@@ -163,23 +139,61 @@ function AddTag({ angels }: { angels: OnlineAngel[] }) {
             type="file"
             accept="image/*"
             onChange={(e) => {
-              const f = e.target.files?.[0] ?? null;
-              setFile(f);
-              setPreview(f ? URL.createObjectURL(f) : '');
+              setFile(e.target.files?.[0] ?? null);
               setMessage(null);
             }}
           />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {preview && <img className="tag-preview" src={preview} alt="The tag photo you chose" />}
         </div>
       </div>
-      <div className="tools">
-        <button type="button" className="btn primary" disabled={pending || !angel || Boolean(problem) || !file} onClick={save}>
-          {pending ? 'Uploading…' : 'Put on the website'}
-        </button>
-        {message && <span className={message.ok ? 'fine' : 'error'}>{message.message}</span>}
-      </div>
+      {file ? (
+        <PhotoEditor
+          source={file}
+          saveLabel="Put on the website"
+          busy={pending}
+          disabled={!angel || Boolean(problem)}
+          onSave={save}
+        />
+      ) : (
+        <p className="fine">Type the ID and choose a photo. You can rotate and crop it before it goes up.</p>
+      )}
+      {message && <p className={message.ok ? 'fine' : 'error'}>{message.message}</p>}
     </section>
+  );
+}
+
+function EditPhoto({ a, onClose }: { a: OnlineAngel; onClose: () => void }) {
+  const router = useRouter();
+  const ref = useRef<HTMLDialogElement>(null);
+  const [pending, start] = useTransition();
+  const [error, setError] = useState('');
+  useEffect(() => {
+    ref.current?.showModal();
+  }, []);
+
+  return (
+    <dialog ref={ref} className="photo-dialog" onClose={onClose} aria-label={`Edit ${a.code}'s tag photo`}>
+      <h2>Edit {a.code}&apos;s photo</h2>
+      <PhotoEditor
+        url={`/admin/angels/photo/${a.number}`}
+        saveLabel="Save photo"
+        busy={pending}
+        onCancel={() => ref.current?.close()}
+        onSave={(photo) =>
+          start(async () => {
+            const data = new FormData();
+            data.set('number', String(a.number));
+            data.set('photo', photo, 'tag.jpg');
+            data.set('edit', '1');
+            const r = await tryAction(() => uploadTagPhoto(data));
+            if (r.ok) {
+              router.refresh();
+              ref.current?.close();
+            } else setError(r.message);
+          })
+        }
+      />
+      {error && <p className="error">{error}</p>}
+    </dialog>
   );
 }
 
@@ -187,6 +201,7 @@ function OnlineCard({ a }: { a: OnlineAngel }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [confirm, setConfirm] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [error, setError] = useState('');
   const run = (fn: () => Promise<AngelResult>) =>
     start(async () => {
@@ -222,7 +237,13 @@ function OnlineCard({ a }: { a: OnlineAngel }) {
         </p>
       )}
       {error && <p className="error">{error}</p>}
+      {editing && <EditPhoto a={a} onClose={() => setEditing(false)} />}
       <div className="tools">
+        {a.photo && (
+          <button type="button" className="btn ghost small" onClick={() => setEditing(true)}>
+            Edit photo
+          </button>
+        )}
         {!a.takenBy && a.online && (
           <button type="button" className="btn ghost small" disabled={pending} onClick={() => run(() => setAngelOnline(a.number, false))}>
             Take off website
