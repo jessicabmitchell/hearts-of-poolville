@@ -21,6 +21,7 @@ export type OnlineAngel = {
   takenBy: string | null;
   takenOnline: boolean;
   takenContact: string;
+  giftIn: boolean;
 };
 
 function Settings({ settings }: { settings: PickSettings }) {
@@ -212,7 +213,7 @@ function OnlineCard({ a }: { a: OnlineAngel }) {
     });
 
   const status = a.takenBy
-    ? { text: a.takenOnline ? 'Picked online' : 'Taken', tone: 'tone-open' }
+    ? { text: `${a.takenOnline ? 'Picked online' : 'Taken'}${a.giftIn ? ' · gift in' : ''}`, tone: 'tone-open' }
     : a.online
       ? { text: 'On the website', tone: 'tone-soon' }
       : { text: 'Off the website', tone: '' };

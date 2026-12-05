@@ -42,6 +42,8 @@ child. Put the ID on each tag. When someone fills out the tag form with the ID, 
 angel on its own; anything unclear shows under Tag forms to match, where a volunteer types the IDs.
 The IDs also show on each Angel Tree response and in its spreadsheet download. The Where column shows each tag's place: on the tree,
 on the website, off the tree but not online, taken from the tree, or picked online.
+When an adopter brings gifts back, search their name or the angel ID and press Gift received on
+each angel. Once all of an adopter's angels are in, their tag form response moves to "Gift returned".
 
 **Online picking** (under Angel Tree in the admin menu) puts tags on the website at
 `/angel-tree/pick`. Pull a tag off the tree, type its ID, and add a photo of it from your phone;

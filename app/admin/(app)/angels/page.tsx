@@ -19,6 +19,7 @@ export default async function AngelsPage() {
     );
   }
   const taken = board.angels.filter((a) => a.tag).length;
+  const giftsIn = board.angels.filter((a) => a.giftReceivedAt).length;
   const onTree = board.angels.filter((a) => whereIs(a) === 'tree').length;
   const online = board.angels.filter((a) => whereIs(a) === 'online').length;
   const toMatch = board.tagForms.filter((t) => t.codes.length === 0 && !t.online).length;
@@ -62,6 +63,13 @@ export default async function AngelsPage() {
             <span className="stat-of"> / {board.angels.length}</span>
           </p>
           <p className="stat-label">Tags taken</p>
+        </div>
+        <div className="stat-box">
+          <p className="stat-number">
+            {giftsIn}
+            <span className="stat-of"> / {taken}</span>
+          </p>
+          <p className="stat-label">Gifts received</p>
         </div>
         <div className="stat-box">
           <p className="stat-number">{toMatch}</p>

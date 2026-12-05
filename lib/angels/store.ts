@@ -16,6 +16,7 @@ type AngelRow = {
   tagged_by: string | null;
   photo_path: string | null;
   online_at: string | null;
+  gift_received_at: string | null;
 };
 
 export type TagForm = {
@@ -46,6 +47,8 @@ export type Angel = {
   takenOnline: boolean;
   photoPath: string | null;
   online: boolean;
+  /** When the adopter brought back the gifts, or null. */
+  giftReceivedAt: string | null;
 };
 
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
@@ -63,7 +66,7 @@ async function assignCodes(config: FormConfig): Promise<void> {
 async function angelRows(responseIds?: string[]): Promise<AngelRow[]> {
   let query = createAdminClient()
     .from('angels')
-    .select('response_id, idx, number, code, tag_response_id, tagged_at, tagged_by, photo_path, online_at')
+    .select('response_id, idx, number, code, tag_response_id, tagged_at, tagged_by, photo_path, online_at, gift_received_at')
     .order('number')
     .limit(10000);
   if (responseIds) query = query.in('response_id', responseIds);
@@ -137,6 +140,7 @@ export async function getAngelBoard(): Promise<{ angels: Angel[]; tagForms: TagF
         takenOnline: a.tagged_by === 'online',
         photoPath: a.photo_path,
         online: a.online_at !== null,
+        giftReceivedAt: a.gift_received_at,
       },
     ];
   });
@@ -177,9 +181,41 @@ export async function linkTags(tagResponseId: string, text: string, by: string):
 export async function unlinkAngel(number: number): Promise<void> {
   const { error } = await createAdminClient()
     .from('angels')
-    .update({ tag_response_id: null, tagged_at: null, tagged_by: null })
+    .update({ tag_response_id: null, tagged_at: null, tagged_by: null, gift_received_at: null, gift_received_by: null })
     .eq('number', number);
   if (error) throw error;
+}
+
+/**
+ * Mark an angel's gifts received from the adopter, or undo that. Only an angel whose tag was taken
+ * can have gifts. When every angel on an adopter's tag form is in, the tag form's status moves to
+ * its second status ("Gift returned"), and back if one is undone.
+ */
+export async function setGiftReceived(number: number, received: boolean, by: string): Promise<boolean> {
+  const db = createAdminClient();
+  const { data, error } = await db
+    .from('angels')
+    .update(received ? { gift_received_at: new Date().toISOString(), gift_received_by: by } : { gift_received_at: null, gift_received_by: null })
+    .eq('number', number)
+    .not('tag_response_id', 'is', null)
+    .select('tag_response_id');
+  if (error) throw error;
+  const tagId = data?.[0]?.tag_response_id as string | undefined;
+  if (!tagId) return false;
+
+  const form = await getForm(TAG_FORM);
+  const [first, done] = form?.config.statuses ?? [];
+  if (!first || !done) return true;
+  const { data: all, error: allError } = await db.from('angels').select('gift_received_at').eq('tag_response_id', tagId);
+  if (allError) throw allError;
+  const allIn = (all ?? []).length > 0 && (all ?? []).every((a) => a.gift_received_at);
+  const { error: statusError } = await db
+    .from('responses')
+    .update({ status: allIn ? done : first })
+    .eq('id', tagId)
+    .in('status', allIn ? [first] : [done]);
+  if (statusError) console.error('tag form status update failed', statusError);
+  return true;
 }
 
 // ---------- Online picking ----------

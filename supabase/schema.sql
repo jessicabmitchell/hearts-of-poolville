@@ -441,3 +441,7 @@ end $$;
 
 revoke all on function public.pick_angels(int[], jsonb, text, text) from public, anon, authenticated;
 grant execute on function public.pick_angels(int[], jsonb, text, text) to service_role;
+
+-- When the adopter brought back the gifts for an angel.
+alter table public.angels add column if not exists gift_received_at timestamptz;
+alter table public.angels add column if not exists gift_received_by text;

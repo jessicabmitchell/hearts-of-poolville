@@ -69,6 +69,7 @@ export default async function OnlineAngelsPage() {
           takenBy: a.tag ? a.tag.name || 'Someone' : null,
           takenOnline: a.takenOnline,
           takenContact: a.tag ? [a.tag.phone, a.tag.email].filter(Boolean).join(' · ') : '',
+          giftIn: Boolean(a.giftReceivedAt),
         }))}
       />
     </>

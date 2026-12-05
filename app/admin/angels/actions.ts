@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { requireAdmin } from '@/lib/auth';
 import { TAG_FORM } from '@/lib/angels/logic';
-import { getPickSettings, linkTags, savePickSettings, setOnline, setPhoto, unlinkAngel } from '@/lib/angels/store';
+import { getPickSettings, linkTags, savePickSettings, setGiftReceived, setOnline, setPhoto, unlinkAngel } from '@/lib/angels/store';
 import { getResponse } from '@/lib/forms/store';
 import { createAdminClient } from '@/lib/supabase/admin';
 
@@ -49,6 +49,22 @@ export async function removeMatch(number: number): Promise<AngelResult> {
   }
   refresh();
   return { ok: true, message: 'Match removed.' };
+}
+
+/** Mark an angel's gifts received from the adopter, or undo that. */
+export async function giftReceived(number: number, received: boolean): Promise<AngelResult> {
+  const user = await requireAdmin();
+  if (!Number.isInteger(number) || number < 1) return { ok: false, message: 'Unknown angel.' };
+  try {
+    const ok = await setGiftReceived(number, Boolean(received), user.email ?? 'unknown');
+    if (!ok) return { ok: false, message: 'This angel’s tag is not taken, so there is no gift to receive. Reload the page.' };
+  } catch (e) {
+    console.error('giftReceived failed', e);
+    return { ok: false, message: TRY_AGAIN };
+  }
+  refresh();
+  revalidatePath('/admin', 'layout');
+  return { ok: true, message: received ? 'Gift received.' : 'Undone.' };
 }
 
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];

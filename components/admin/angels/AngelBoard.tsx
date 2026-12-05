@@ -3,13 +3,14 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
-import { matchTags, removeMatch, type AngelResult } from '@/app/admin/angels/actions';
+import { giftReceived, matchTags, removeMatch, type AngelResult } from '@/app/admin/angels/actions';
 import { WHERE, whereIs, type Where } from '@/lib/angels/logic';
 import type { Angel, TagForm } from '@/lib/angels/store';
 import { tryAction } from '../meals/tryAction';
 
 const when = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 const digits = (s: string) => s.replace(/\D/g, '');
+const day = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', month: 'short', day: 'numeric' });
 const contact = (t: TagForm) => [t.phone, t.email].filter(Boolean).join(' · ');
 
 function TagRow({ tag, onMatched }: { tag: TagForm; onMatched: (id: string) => void }) {
@@ -73,6 +74,12 @@ function AngelRow({ angel }: { angel: Angel }) {
   const [confirm, setConfirm] = useState(false);
   const [error, setError] = useState('');
   const t = angel.tag;
+  const gift = (received: boolean) =>
+    start(async () => {
+      const r = await tryAction(() => giftReceived(angel.number, received));
+      setError(r.ok ? '' : r.message);
+      router.refresh();
+    });
 
   return (
     <tr>
@@ -103,6 +110,21 @@ function AngelRow({ angel }: { angel: Angel }) {
       </td>
       <td className="nowrap">
         {t &&
+          (angel.giftReceivedAt ? (
+            <span className="gift-in">
+              <span className="pill tone-open">✓ Received {day.format(new Date(angel.giftReceivedAt))}</span>{' '}
+              <button type="button" className="linkbtn" disabled={pending} onClick={() => gift(false)}>
+                Undo
+              </button>
+            </span>
+          ) : (
+            <button type="button" className="btn primary small" disabled={pending} onClick={() => gift(true)}>
+              Gift received
+            </button>
+          ))}
+      </td>
+      <td className="nowrap">
+        {t &&
           (confirm ? (
             <span className="tools">
               <button
@@ -125,7 +147,7 @@ function AngelRow({ angel }: { angel: Angel }) {
               </button>
             </span>
           ) : (
-            <button type="button" className="btn ghost small" onClick={() => setConfirm(true)}>
+            <button type="button" className="linkbtn" onClick={() => setConfirm(true)}>
               Remove match
             </button>
           ))}
@@ -136,7 +158,7 @@ function AngelRow({ angel }: { angel: Angel }) {
 
 export default function AngelBoard({ angels, tagForms }: { angels: Angel[]; tagForms: TagForm[] }) {
   const [search, setSearch] = useState('');
-  const [show, setShow] = useState<'all' | 'open' | 'taken' | Where>('all');
+  const [show, setShow] = useState<'all' | 'open' | 'taken' | 'gift-waiting' | 'gift-in' | Where>('all');
   const [allTags, setAllTags] = useState(false);
   // Tag forms matched on this visit stay in view, so the volunteer sees what happened.
   const [justMatched, setJustMatched] = useState<Set<string>>(new Set());
@@ -148,7 +170,15 @@ export default function AngelBoard({ angels, tagForms }: { angels: Angel[]; tagF
   const shown = angels.filter(
     (a) =>
       (show === 'all' ||
-        (show === 'open' ? !a.tag : show === 'taken' ? Boolean(a.tag) : whereIs(a) === show)) &&
+        (show === 'open'
+          ? !a.tag
+          : show === 'taken'
+            ? Boolean(a.tag)
+            : show === 'gift-waiting'
+              ? Boolean(a.tag) && !a.giftReceivedAt
+              : show === 'gift-in'
+                ? Boolean(a.giftReceivedAt)
+                : whereIs(a) === show)) &&
       (!needle ||
         `${a.code} ${a.child} ${a.family} ${a.tag?.name ?? ''}`.toLowerCase().includes(needle) ||
         (needleDigits.length > 0 && (a.number === Number(needleDigits) || digits(a.tag?.phone ?? '').includes(needleDigits)))),
@@ -186,6 +216,8 @@ export default function AngelBoard({ angels, tagForms }: { angels: Angel[]; tagF
           <option value="all">Every angel</option>
           <option value="open">Not taken yet (tree or website)</option>
           <option value="taken">Taken (tree or website)</option>
+          <option value="gift-waiting">Taken, gift not in yet</option>
+          <option value="gift-in">Gift received</option>
           {(Object.keys(WHERE) as Where[]).map((w) => (
             <option key={w} value={w}>
               {WHERE[w].label}
@@ -207,6 +239,7 @@ export default function AngelBoard({ angels, tagForms }: { angels: Angel[]; tagF
                 <th>Family</th>
                 <th>Where</th>
                 <th>Taken by</th>
+                <th>Gift</th>
                 <th>
                   <span className="sr-only">Actions</span>
                 </th>
