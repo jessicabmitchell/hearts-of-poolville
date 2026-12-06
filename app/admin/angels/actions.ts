@@ -14,6 +14,8 @@ const TRY_AGAIN = 'Could not save. Check your connection and try again.';
 const refresh = () => {
   revalidatePath('/admin/angels', 'layout');
   revalidatePath('/angel-tree/pick');
+  // The home page shows how many angels are left.
+  revalidatePath('/');
 };
 
 /** Match a tag form to the angel IDs a volunteer typed, like "A12, A15". */
@@ -115,12 +117,12 @@ export async function setAngelOnline(number: number, online: boolean): Promise<A
 }
 
 /** Open or close online picking, and the drop-off instructions shown after someone picks. */
-export async function savePicking(open: boolean, dropoffEn: string, dropoffEs: string): Promise<AngelResult> {
+export async function savePicking(open: boolean, countdown: boolean, dropoffEn: string, dropoffEs: string): Promise<AngelResult> {
   const user = await requireAdmin();
   try {
     const current = await getPickSettings();
     await savePickSettings(
-      { ...current, open: Boolean(open), dropoff: { en: String(dropoffEn).slice(0, 2000), es: String(dropoffEs).slice(0, 2000) } },
+      { ...current, open: Boolean(open), countdown: Boolean(countdown), dropoff: { en: String(dropoffEn).slice(0, 2000), es: String(dropoffEs).slice(0, 2000) } },
       user.email ?? 'unknown',
     );
   } catch (e) {
@@ -128,6 +130,5 @@ export async function savePicking(open: boolean, dropoffEn: string, dropoffEs: s
     return { ok: false, message: TRY_AGAIN };
   }
   refresh();
-  revalidatePath('/');
   return { ok: true, message: 'Saved.' };
 }

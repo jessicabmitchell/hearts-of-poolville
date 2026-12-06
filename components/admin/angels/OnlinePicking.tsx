@@ -28,10 +28,11 @@ function Settings({ settings }: { settings: PickSettings }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [open, setOpen] = useState(settings.open);
+  const [countdown, setCountdown] = useState(settings.countdown);
   const [en, setEn] = useState(settings.dropoff.en);
   const [es, setEs] = useState(settings.dropoff.es);
   const [message, setMessage] = useState<AngelResult | null>(null);
-  const changed = open !== settings.open || en !== settings.dropoff.en || es !== settings.dropoff.es;
+  const changed = open !== settings.open || countdown !== settings.countdown || en !== settings.dropoff.en || es !== settings.dropoff.es;
 
   return (
     <section className="card pick-settings">
@@ -40,6 +41,13 @@ function Settings({ settings }: { settings: PickSettings }) {
         <input type="checkbox" checked={open} onChange={(e) => setOpen(e.target.checked)} />
         <span>
           <strong>Open.</strong> Neighbors can pick angels on the website, and the home page links to it.
+        </span>
+      </label>
+      <label className="show-all">
+        <input type="checkbox" checked={countdown} onChange={(e) => setCountdown(e.target.checked)} />
+        <span>
+          <strong>Show the countdown.</strong> The home page and this picking page show how many angels are left,
+          counting the tree and the website together.
         </span>
       </label>
       <div className="field">
@@ -66,7 +74,7 @@ function Settings({ settings }: { settings: PickSettings }) {
           disabled={pending || !changed}
           onClick={() =>
             start(async () => {
-              const r = await tryAction(() => savePicking(open, en, es));
+              const r = await tryAction(() => savePicking(open, countdown, en, es));
               setMessage(r);
               if (r.ok) router.refresh();
             })

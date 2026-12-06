@@ -66,6 +66,7 @@ export async function submitPick(_prev: FormState, formData: FormData): Promise<
 
   revalidatePath('/admin', 'layout');
   revalidatePath('/angel-tree/pick');
+  revalidatePath('/');
 
   // Photos of the picked tags, so they can shop from this page. The links last 30 days.
   let photos: string[] = [];

@@ -55,6 +55,11 @@ out, "They backed out" puts the angel back on the website. "Edit photo" on a tag
 new photo. Tag photos are kept in a private
 Supabase storage bucket (angel-tags) and shown through links that expire.
 
+**Countdown.** Check "Show the countdown" on the Online picking page to show how many angels are
+left on the home page and the picking page, with a bar that fills as they are taken. It counts the
+tree and the website together, so it drops when someone picks online, a tag form is matched, or a
+volunteer matches a tag. Uncheck it after Christmas to hide it.
+
 ## Set up
 
 1. **Create a Supabase project** at supabase.com.

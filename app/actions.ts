@@ -1,5 +1,6 @@
 'use server';
 
+import { revalidatePath } from 'next/cache';
 import { dict, toLang } from '@/lib/i18n';
 import { openState, readAnswers, tx, type RawValues } from '@/lib/forms/logic';
 import { TAG_FORM, TAG_QUESTION } from '@/lib/angels/logic';
@@ -57,6 +58,7 @@ export async function submitForm(_prev: FormState, formData: FormData): Promise<
   // for a volunteer on the Angels page, and a problem here never stops the form from saving.
   if (slug === TAG_FORM && typeof answers[TAG_QUESTION] === 'string') {
     await linkTags(id, answers[TAG_QUESTION] as string, 'tag form').catch((e) => console.error('auto tag match failed', e));
+    revalidatePath('/');
   }
   return { status: 'ok' };
 }

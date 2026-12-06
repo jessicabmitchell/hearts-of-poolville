@@ -97,6 +97,10 @@ const en = {
     saveThis: 'Take a screenshot or a photo of each tag so you have it when you shop.',
     dropOff: 'Bringing the gifts back',
     dropOffLater: 'We will contact you with drop-off details.',
+    countLeft: 'angels still need someone to shop for them',
+    countOneLeft: 'angel still needs someone to shop for them',
+    countTaken: '{taken} of {total} angels have been picked.',
+    countDone: 'All {total} angels have been picked. Thank you, Poolville!',
     errors: {
       none: 'Please pick at least one angel.',
       name: 'Please enter your name.',
@@ -202,6 +206,10 @@ const es: Dict = {
     saveThis: 'Tome una captura de pantalla o una foto de cada etiqueta para tenerla cuando vaya de compras.',
     dropOff: 'Cómo entregar los regalos',
     dropOffLater: 'Nos comunicaremos con usted con los detalles de entrega.',
+    countLeft: 'ángeles todavía necesitan a alguien que les compre regalos',
+    countOneLeft: 'ángel todavía necesita a alguien que le compre regalos',
+    countTaken: 'Ya se escogieron {taken} de {total} ángeles.',
+    countDone: 'Ya se escogieron los {total} ángeles. ¡Gracias, Poolville!',
     errors: {
       none: 'Por favor, escoja al menos un ángel.',
       name: 'Por favor, escriba su nombre.',

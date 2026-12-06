@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import WaterTower from '@/components/WaterTower';
-import { getPickSettings } from '@/lib/angels/store';
+import AngelCountdown from '@/components/angels/AngelCountdown';
+import { getAngelCount, getPickSettings } from '@/lib/angels/store';
 import { openState } from '@/lib/forms/logic';
 import { getAllForms, getFilledForLimited } from '@/lib/forms/store';
 import { nowInPoolville, slotEnded } from '@/lib/meals/dropoff';
@@ -27,9 +28,9 @@ export default async function Home() {
       }),
     )
   ).filter((e): e is MealEvent => e !== null);
-  const picking = await getPickSettings()
-    .then((p) => p.open)
-    .catch(() => false);
+  const pick = await getPickSettings().catch(() => null);
+  const picking = pick?.open ?? false;
+  const count = pick?.countdown ? await getAngelCount().catch(() => null) : null;
   const isOpen = (slug: string) => {
     const f = forms.find((x) => x.slug === slug);
     return f ? openState(f.config, undefined, filled[slug]) === 'open' : false;
@@ -45,6 +46,7 @@ export default async function Home() {
           <span className="wishlist-go">See the list ↗</span>
         </a>
       )}
+      {count && count.total > 0 && <AngelCountdown total={count.total} left={count.left} />}
       {picking && (
         <Link className="wishlist" href="/angel-tree/pick">
           <span className="wishlist-text">

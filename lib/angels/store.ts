@@ -222,9 +222,14 @@ export async function setGiftReceived(number: number, received: boolean, by: str
 
 export const PHOTO_BUCKET = 'angel-tags';
 
-export type PickSettings = { open: boolean; dropoff: { en: string; es: string } };
+export type PickSettings = {
+  open: boolean;
+  /** Show how many angels are left on the home page and the picking page. */
+  countdown: boolean;
+  dropoff: { en: string; es: string };
+};
 const PICK_KEY = 'angel_picking';
-export const defaultPick: PickSettings = { open: false, dropoff: { en: '', es: '' } };
+export const defaultPick: PickSettings = { open: false, countdown: false, dropoff: { en: '', es: '' } };
 
 export async function getPickSettings(): Promise<PickSettings> {
   const { data, error } = await createAdminClient().from('settings').select('value').eq('key', PICK_KEY).maybeSingle();
@@ -232,6 +237,7 @@ export async function getPickSettings(): Promise<PickSettings> {
   const v = (data?.value ?? {}) as Partial<PickSettings>;
   return {
     open: v.open === true,
+    countdown: v.countdown === true,
     dropoff: { en: str(v.dropoff?.en), es: str(v.dropoff?.es) },
   };
 }
@@ -243,6 +249,17 @@ export async function savePickSettings(value: PickSettings, by: string): Promise
   if (error) throw error;
 }
 
+/** How many angels have an ID, and how many of those no one has taken yet (tree or website). */
+export async function getAngelCount(): Promise<{ total: number; left: number }> {
+  const db = createAdminClient();
+  const [all, open] = await Promise.all([
+    db.from('angels').select('number', { count: 'exact', head: true }),
+    db.from('angels').select('number', { count: 'exact', head: true }).is('tag_response_id', null),
+  ]);
+  if (all.error) throw all.error;
+  if (open.error) throw open.error;
+  return { total: all.count ?? 0, left: open.count ?? 0 };
+}
 
 /** Links to tag photos that work for `seconds`, by storage path. */
 export async function photoLinks(paths: string[], seconds: number): Promise<Record<string, string>> {
